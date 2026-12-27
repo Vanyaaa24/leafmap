@@ -243,6 +243,20 @@ class TestCommonFixes(unittest.TestCase):
                     self.assertEqual(src.dtypes[0], "uint8")
                     self.assertEqual(src.colormap(1)[1], (255, 0, 0, 255))
 
+            out = os.path.join(tmp, "nodata.tif")
+            common.array_to_image(
+                arr,
+                output=out,
+                cellsize=1,
+                crs="EPSG:4326",
+                transform=(1, 0, 0, 0, -1, 0),
+                colormap={"1": (255, 0, 0, 255)},
+                nodata=-9999,
+            )
+            with rasterio.open(out) as src:
+                self.assertEqual(src.dtypes[0], "float32")
+                self.assertEqual(src.nodata, -9999)
+
     def test_array_to_image_memory_mask_with_colormap(self):
         """In memory, a 0/1 mask with a colormap is integer, fractions stay float."""
         mask = np.array([[0, 1], [1, 0]])
@@ -258,6 +272,16 @@ class TestCommonFixes(unittest.TestCase):
                 np.testing.assert_array_equal(src.read(1), arr)
                 if dtype == "uint8":
                     self.assertEqual(src.colormap(1)[1], (255, 0, 0, 255))
+        with common.array_to_image(
+            mask,
+            cellsize=1,
+            crs="EPSG:4326",
+            driver="GTiff",
+            colormap={"1": (255, 0, 0, 255)},
+            nodata=-9999,
+        ) as src:
+            self.assertEqual(src.dtypes[0], "float32")
+            self.assertEqual(src.nodata, -9999)
 
     def test_array_to_image_keeps_float(self):
         """Float data in [-1, 1] must not be truncated to integers."""
@@ -596,7 +620,5 @@ class TestMapLibreFixes(unittest.TestCase):
             name="v",
         )
         self.assertEqual(refreshed[-1], 0.3)
-
-
 if __name__ == "__main__":
     unittest.main()

@@ -12180,7 +12180,20 @@ def array_to_memory_file(
         # Determine the best dtype for the array
         if min_value >= 0 and max_value <= 1:
             # A color table needs integer data, so write a 0/1 mask as integers
-            if colormap and np.array_equal(array, array.astype(np.uint8)):
+            nodata = kwargs.get("nodata")
+            if (
+                colormap
+                and (
+                    nodata is None
+                    or (
+                        isinstance(nodata, (int, float, np.integer, np.floating))
+                        and np.isfinite(nodata)
+                        and float(nodata).is_integer()
+                        and 0 <= nodata <= 255
+                    )
+                )
+                and np.array_equal(array, array.astype(np.uint8))
+            ):
                 dtype = np.uint8
             else:
                 dtype = np.float32
@@ -12398,8 +12411,20 @@ def array_to_image(
         max_value = np.max(array)
         # Determine the best dtype for the array
         if min_value >= 0 and max_value <= 1:
-            # A color table needs integer data, so write a 0/1 mask as integers
-            if colormap and np.array_equal(array, array.astype(np.uint8)):
+            nodata = kwargs.get("nodata")
+            if (
+                colormap
+                and (
+                    nodata is None
+                    or (
+                        isinstance(nodata, (int, float, np.integer, np.floating))
+                        and np.isfinite(nodata)
+                        and float(nodata).is_integer()
+                        and 0 <= nodata <= 255
+                    )
+                )
+                and np.array_equal(array, array.astype(np.uint8))
+            ):
                 dtype = np.uint8
             else:
                 dtype = np.float32
